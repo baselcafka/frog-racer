@@ -897,7 +897,7 @@ function palmCrown() {
     m.compose(
       new THREE.Vector3(Math.cos(a) * 2.1, 0.35, Math.sin(a) * 2.1),
       q,
-      new THREE.Vector3(0.55, 0.22, 4.4)
+      new THREE.Vector3(0.8, 0.42, 4.2)
     );
     items.push({ geo: new THREE.SphereGeometry(1, 6, 4), matrix: m });
   }
@@ -1062,7 +1062,7 @@ function buildTrackScene(def, scene) {
   }
 
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5b4029 });
-  const leafMat = new THREE.MeshLambertMaterial({ color: 0x2b6b34 });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0x3c8348 });
   if (deco.trunk.length) group.add(instanced(new THREE.CylinderGeometry(0.26, 0.42, 6.4, 6), trunkMat, deco.trunk));
   if (deco.palm.length) group.add(instanced(palmCrown(), leafMat, deco.palm));
   if (deco.tree.length) group.add(instanced(treeCrown(), leafMat, deco.tree));
@@ -1250,7 +1250,7 @@ class Racer {
 
     let steerTarget = 0, throttle = 1, wantItem = false;
     if (this.isPlayer && !race.autopilot) {
-      steerTarget = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      steerTarget = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
       throttle = inp.brake ? -1 : 1;
       wantItem = inp.item;
       inp.item = false;
@@ -2366,15 +2366,15 @@ const APP = {
     const p = r.player;
     const sn = clamp(p.speed / p.maxSpeed(), 0, 1.5);
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
-    const dist = 11.4 + sn * 2.0;
-    const height = 6.2 + sn * 0.9;
+    const dist = 10.0 + sn * 1.4;
+    const height = 5.5 + sn * 0.7;
     const tx = p.pos.x - fx * dist;
     const tz = p.pos.z - fz * dist;
-    const k = 1 - Math.exp(-7 * dt);
+    const k = 1 - Math.exp(-11 * dt);
     this.camera.position.x = lerp(this.camera.position.x, tx, k);
     this.camera.position.z = lerp(this.camera.position.z, tz, k);
     this.camera.position.y = lerp(this.camera.position.y, height, k);
-    const look = new THREE.Vector3(p.pos.x + fx * 10, 1.6, p.pos.z + fz * 10);
+    const look = new THREE.Vector3(p.pos.x + fx * 9, 1.7, p.pos.z + fz * 9);
     this.camera.lookAt(look);
     const fov = 62 + sn * 12 + (p.effects.boost > 0 ? 6 : 0);
     if (Math.abs(this.camera.fov - fov) > 0.05) {
