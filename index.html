@@ -63,7 +63,8 @@
   .cupCard .cd{font-size:10px;color:var(--dim);margin-top:4px;}
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;pointer-events:none;}
-  .hudTop{position:absolute;top:calc(6px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px;gap:8px;}
+  .hudTop{position:absolute;top:calc(6px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px 0 100px;gap:8px;}
+  .hudClock{position:absolute;top:calc(6px + env(safe-area-inset-top));left:10px;z-index:2;background:rgba(8,6,16,.62);border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums;font-weight:900;letter-spacing:.08em;font-size:clamp(12px,3vmin,18px);color:#eaf6ff;}
   .pill{background:rgba(10,7,20,.72);border:1px solid var(--line);border-radius:10px;padding:4px 10px;display:flex;align-items:center;gap:6px;
     font-weight:900;letter-spacing:.05em;font-size:clamp(10px,2.4vmin,15px);}
   .pill b{font-size:clamp(14px,3.6vmin,22px);color:var(--neon);}
@@ -211,9 +212,10 @@
 </div>
 
 <div id="hud" class="hidden">
+  <div class="hudClock" id="hud-time">00:00.00</div>
   <div class="hudTop">
     <div class="pill"><b id="hud-pos">1</b><span id="hud-of">/8</span></div>
-    <div class="pill center"><span id="hud-lap">LAP 1/3</span><span id="hud-time">00:00.00</span></div>
+    <div class="pill center"><span id="hud-lap">LAP 1/3</span></div>
     <div class="pill"><span class="coinDot"></span><b id="hud-coins">0</b></div>
   </div>
   <div class="hudBottom">
@@ -743,6 +745,40 @@ function buildItemModel(kind) {
 }
 
 
+/* ==== 05-layouts.js ==== */
+'use strict';
+/* Track centre lines traced from the original Crazy Frog Racer (2005) track maps.
+   Coordinates are map pixels (x, y), scaled and centred at load time. */
+const TRACK_LAYOUTS = {
+  'east-park-beach': [[41.67,62.33],[37,63],[34,67],[36,74],[41,76],[50,75],[71,56],[75,56.33],[77.67,60],[75,70],[75,75],[81,80.33],[86,81],[90,79.67],[94,75],[95,71],[92,62],[92,58],[95,49],[93.67,44],[88,39],[37,39.33],[34,43],[34,47],[36.33,51],[41,53.67],[51,52.33],[54,57],[53.67,59],[49,62],[44,61.33],[43,56],[42.33,59.67]],
+  'southwest-high-town': [[47,95.67],[45.33,91],[38,88.33],[34,84],[35,78.33],[41,75],[42,73],[37,62],[37,52],[42,41],[39.33,35],[41.33,31.67],[46.33,28],[48,18],[50,15.33],[74.67,15.33],[78,17],[80,20.33],[82,34],[86.67,43],[84,55],[85,64],[87,66.33],[93.67,69],[95,72],[93.67,76],[87,89.67],[72,91],[45,98],[37,98],[34.67,100.33],[34,105],[39,109.67],[43,111],[49,109.67],[51.67,91],[48,89],[47,93.67]],
+  'high-town': [[62.67,59.33],[58,60.67],[54.67,63.67],[54,71],[61.67,81],[64.67,87.33],[65,97],[68.33,107],[74,109],[78.67,106.33],[81,103],[84,87],[75.33,73.33],[72.67,61],[66,56.33],[62,51.33],[53,49],[51,45],[51,39],[56,33.33],[64,33],[67.33,35.67],[71,43.67],[79,45],[83.67,43],[85,37],[83.67,33],[71,25],[65,23.67],[54,17],[45,17.33],[40,24],[39,47],[33,59],[35,64],[41,67.33],[42.33,70],[40.33,74.33],[33,76.33],[32,78],[32.67,81],[37,87],[34,98],[34,104],[38.33,109],[46,111],[51,109.33],[59,103],[62,73.33]],
+  'north-city': [[51.33,73.33],[54.67,77],[56,81],[55,91],[53,95],[48,96.67],[45,94],[45,80],[50,70],[49,67.33],[43,61],[33,61],[28,59],[24,55],[24,34],[27,30],[33,29],[41.33,33.33],[60,40],[67,37.33],[70,31.67],[73,30],[103,29],[105,30.33],[107,36],[107,42],[104.67,51],[103,53],[93,57],[90,55.67],[87,51.33],[81,51.33],[78,55],[78,63],[76.67,67],[74,69.33],[65,70],[57,66],[53,67],[51.33,71]],
+  'sewer': [[93.67,106.67],[92,103],[92,98],[88.67,92],[86.33,90.33],[38,90],[30,87.67],[23,80],[22,71],[24.67,65],[24.33,57],[28,55],[44,53.33],[60,56.33],[61,54],[60.33,43.33],[65.33,36],[70,33],[76,32],[90,32],[93,35],[93,50],[91,55],[86,57],[82,56.33],[78,52],[77,44],[74,35],[87,82.67]],
+  'west-city': [[59.67,91.67],[55.67,87],[60,80],[68,80.33],[73,86],[83,82],[89,82],[91,79],[91,71],[93,65],[93,54],[91.67,50],[89.33,47.67],[76.33,45],[76,23],[74.67,19],[71,16],[60,16],[53.33,18.67],[49.33,24],[49,29],[46,35],[41,37],[35,37],[33,38.67],[29,53],[29,65],[30.67,69],[28,74],[28,77],[36.33,83.33],[38,86],[38,92],[41,104],[53.67,96.33]],
+  'west-park-bench': [[61.67,71.33],[44,72],[35,67],[31,60],[30.33,47],[27,43],[20.33,40.33],[18,37],[18,33],[22,30],[33,30],[38,28],[48,27],[51,28],[70,28],[75,30],[81.33,38],[83.33,43.33],[84.33,54],[89,69],[87.67,73],[83,77.33],[74,80],[69.33,77.33],[67,71],[56.67,60],[56,56],[58.33,53.33],[61,52.67],[67,57],[72,57],[82,56],[93,51],[99,51],[103,53],[105,57],[104.67,62.67],[97.67,73],[94,86.67],[83,89],[56,89],[49,91.67],[41,89.67],[35,95.33],[33,96],[29,94.67],[25,90],[25.67,79],[30.33,70],[43,54],[59,39.67],[80,40],[80.67,42],[76,46],[75.33,61],[71,64.67],[69.33,63.33],[69,59],[64.33,66.67]],
+  'park-bench': [[41.33,70.33],[41.67,81],[47,85],[54,83],[63,84],[68,80.67],[78,79],[100,79],[104.67,77],[106.67,70],[111.33,62],[111,51],[108,48],[94.33,50.33],[92,50],[89.33,46.67],[86,45],[69,44],[58,49.33],[56.67,55],[55,56.67],[45,57],[40,60],[31,62],[29,65],[27.67,77],[25.33,79],[23,80],[20,79.33],[17.33,76],[17.33,74],[19.67,72.33],[38,70.33],[39,63],[40.33,67.33]],
+  'down-town': [[49.33,81.33],[57,85],[67,80],[79,80],[87,82.33],[91,88],[107.67,84],[108,78],[111,69],[111,59],[107.67,53],[95.33,49],[95,29],[93,24],[91,23],[63,23],[59.33,25],[57,30.33],[51,33],[43,29.33],[36,28],[28,23],[23,23],[19.67,25.33],[18,28],[17.33,41],[18.33,49],[23,52],[36,52.33],[48,63],[49,65],[49,79],[43,85],[40,85.33],[37,82],[37,72],[38.67,68],[45.67,76.33]],
+  'center-city': [[26.67,95],[18,95.33],[17.33,101],[21,103],[25,102.33],[34,88.67],[46,81],[55,78.33],[60,83],[60,89],[56,98],[56.33,103],[58.67,105],[62,106],[73,102],[96,102],[100.33,99],[107.33,82],[105.67,74],[102,70.67],[100.67,62],[98.33,60.33],[63,60],[53,57.33],[51,55.67],[49,50],[54.67,41],[55.67,36],[57.67,34.33],[65.33,32.67],[67,30],[65.33,26],[52,25],[36,19.33],[31,16.33],[25,16],[22.33,18],[21,24],[21,35],[22.33,40],[26,42],[42,43],[47,47],[34,79.33]],
+  'peripheral': [[21.67,94.67],[18.67,91],[18,87],[21,81],[20,66],[22,53],[20,49],[20,44],[23,37],[23,24],[24,22],[27,20],[32,20],[42,24.67],[52,28],[56,28],[59.67,26],[62,20.33],[66,19],[79,19],[91,21],[93,26],[93.33,43],[97,45],[105,46.33],[108,53],[108,60],[106,67],[106,76],[108,86],[100.67,103],[96,105],[69,106],[62,110],[53,109],[46,110.33],[41.67,107],[41,98],[39.33,96.33],[30.33,97],[24,95.33],[19,100],[21.67,105],[26,105.33],[29,102],[29.67,99],[24.67,96]],
+  'technical-path': [[54.33,64],[64,61],[92,61],[97,59.67],[99.33,57.33],[103,52],[101.67,50],[94,48.67],[83,51],[75,47.67],[71,42],[72,28],[75,18],[79,15],[83,14],[95,15.33],[97,20],[97,29],[95.67,33],[90,38],[83,38.33],[80,34.33],[77,33],[62,33],[59.67,34.33],[56.67,42],[49,48],[49,54],[52.67,65.33],[49.67,80],[42,85.67],[32,88],[30,91],[28.33,103],[24,106],[21,105.33],[18,101],[20.67,98],[36,97],[41.67,103],[42.33,106],[45.33,108],[48,109],[53,105.67],[55.33,96],[62.67,91],[64,87],[63.33,77],[61,74.67],[53,72.67],[53.33,66.67]],
+};
+
+function layoutPoints(id) {
+  const raw = TRACK_LAYOUTS[id];
+  if (!raw) return null;
+  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  for (const p of raw) {
+    minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]);
+    miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]);
+  }
+  const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+  const span = Math.max(maxx - minx, maxy - miny) || 1;
+  const scale = 430 / span;
+  return raw.map((p) => new THREE.Vector3((p[0] - cx) * scale, 0, (p[1] - cy) * scale));
+}
+
+
 /* ==== 10-tracks.js ==== */
 'use strict';
 /* =====================================================================
@@ -751,32 +787,32 @@ function buildItemModel(kind) {
 
 const THEMES = {
   beach: {
-    sky: 0x27305e, skyLow: 0x7b4463, horizon: 0xd9693f, fog: 0x4a2f45, fogNear: 55, fogFar: 380,
-    ground: '#6b5738', groundDark: 'rgba(52,38,20,0.4)', road: '#3b3742',
+    sky: 0x2b3568, skyLow: 0x8a4a6e, horizon: 0xc4613c, fog: 0x4a2f45, fogNear: 55, fogFar: 380,
+    ground: '#57462c', groundDark: 'rgba(30,22,12,0.5)', road: '#332f3a',
     hemiSky: 0x9fb2ff, hemiGround: 0x8a7a68, hemiInt: 0.7, sun: 0xffc38f, sunInt: 0.85,
     decor: ['palm', 'palm', 'rock', 'umbrella']
   },
   town: {
     sky: 0x201538, skyLow: 0x6a2f5a, horizon: 0xe85a9a, fog: 0x2e1e3c, fogNear: 45, fogFar: 320,
-    ground: '#2f2a3c', groundDark: 'rgba(14,10,22,0.5)', road: '#35323f',
+    ground: '#241f30', groundDark: 'rgba(10,7,16,0.55)', road: '#2e2b38',
     hemiSky: 0xa88cff, hemiGround: 0x5c4a5a, hemiInt: 0.62, sun: 0xff9ec0, sunInt: 0.72,
     decor: ['building', 'building', 'lamp', 'sign']
   },
   city: {
     sky: 0x111126, skyLow: 0x46204f, horizon: 0xff4f92, fog: 0x1e1830, fogNear: 40, fogFar: 290,
-    ground: '#232231', groundDark: 'rgba(8,6,16,0.55)', road: '#2e2c39',
+    ground: '#1b1a28', groundDark: 'rgba(6,5,12,0.6)', road: '#282633',
     hemiSky: 0x8f9bff, hemiGround: 0x463a52, hemiInt: 0.6, sun: 0xffc0dc, sunInt: 0.7,
     decor: ['building', 'building', 'building', 'lamp', 'sign']
   },
   sewer: {
     sky: 0x0b1712, skyLow: 0x1b3a26, horizon: 0x3fd98a, fog: 0x12261b, fogNear: 30, fogFar: 240,
-    ground: '#222b20', groundDark: 'rgba(8,16,10,0.55)', road: '#33322c',
+    ground: '#1a231a', groundDark: 'rgba(6,12,8,0.6)', road: '#2c2c27',
     hemiSky: 0x8fe8b0, hemiGround: 0x35422e, hemiInt: 0.62, sun: 0xa8f090, sunInt: 0.62,
     decor: ['pipe', 'pipe', 'barrel']
   },
   park: {
     sky: 0x1a2440, skyLow: 0x55405c, horizon: 0xe89a5e, fog: 0x2c3448, fogNear: 50, fogFar: 350,
-    ground: '#2b3a28', groundDark: 'rgba(12,24,10,0.5)', road: '#38363f',
+    ground: '#22301f', groundDark: 'rgba(8,18,8,0.55)', road: '#302e38',
     hemiSky: 0xa8c8ff, hemiGround: 0x4e5a48, hemiInt: 0.66, sun: 0xffe0a8, sunInt: 0.8,
     decor: ['tree', 'tree', 'tree', 'bench', 'lamp']
   }
@@ -800,31 +836,31 @@ function loopPoints(seed, R, squash, harmonics, jitter) {
 
 const TRACK_DEFS = [
   { id: 'east-park-beach', name: 'East Park Beach', cup: 0, theme: 'beach', width: 17,
-    pts: loopPoints(11, 170, 0.85, [[2, 0.20], [3, 0.10], [5, 0.05]], 0.06) },
+    pts: layoutPoints('east-park-beach') },
   { id: 'southwest-high-town', name: 'Southwest High Town', cup: 0, theme: 'town', width: 16,
-    pts: loopPoints(23, 155, 0.95, [[2, 0.16], [4, 0.10], [3, 0.07]], 0.05) },
+    pts: layoutPoints('southwest-high-town') },
   { id: 'high-town', name: 'High Town', cup: 0, theme: 'town', width: 16,
-    pts: loopPoints(37, 165, 0.8, [[2, 0.24], [5, 0.08], [3, 0.06]], 0.06) },
+    pts: layoutPoints('high-town') },
   { id: 'north-city', name: 'North City', cup: 0, theme: 'city', width: 16,
-    pts: loopPoints(41, 175, 0.9, [[2, 0.18], [3, 0.12], [6, 0.05]], 0.05) },
+    pts: layoutPoints('north-city') },
 
   { id: 'sewer', name: 'Sewer', cup: 1, theme: 'sewer', width: 15,
-    pts: loopPoints(53, 150, 0.88, [[2, 0.22], [4, 0.12], [7, 0.04]], 0.05) },
+    pts: layoutPoints('sewer') },
   { id: 'west-city', name: 'West City', cup: 1, theme: 'city', width: 16,
-    pts: loopPoints(67, 168, 0.85, [[2, 0.20], [3, 0.14], [5, 0.06]], 0.06) },
+    pts: layoutPoints('west-city') },
   { id: 'west-park-bench', name: 'West Park Bench', cup: 1, theme: 'park', width: 16,
-    pts: loopPoints(71, 158, 0.92, [[2, 0.19], [4, 0.09], [6, 0.05]], 0.05) },
+    pts: layoutPoints('west-park-bench') },
   { id: 'park-bench', name: 'Park Bench', cup: 1, theme: 'park', width: 15,
-    pts: loopPoints(83, 172, 0.82, [[2, 0.23], [3, 0.10], [5, 0.07]], 0.06) },
+    pts: layoutPoints('park-bench') },
 
   { id: 'down-town', name: 'Down Town', cup: 2, theme: 'city', width: 15,
-    pts: loopPoints(97, 160, 0.9, [[2, 0.21], [5, 0.11], [3, 0.08]], 0.07) },
+    pts: layoutPoints('down-town') },
   { id: 'center-city', name: 'Center City', cup: 2, theme: 'city', width: 15,
-    pts: loopPoints(103, 180, 0.86, [[2, 0.17], [4, 0.13], [7, 0.05]], 0.06) },
+    pts: layoutPoints('center-city') },
   { id: 'peripheral', name: 'Peripheral', cup: 2, theme: 'town', width: 16,
-    pts: loopPoints(113, 166, 0.94, [[2, 0.22], [3, 0.12], [6, 0.06]], 0.06) },
+    pts: layoutPoints('peripheral') },
   { id: 'technical-path', name: 'Technical Path', cup: 2, theme: 'town', width: 14,
-    pts: loopPoints(127, 152, 0.84, [[2, 0.26], [5, 0.12], [7, 0.05]], 0.07) }
+    pts: layoutPoints('technical-path') }
 ];
 TRACK_DEFS.forEach((t, i) => { t.index = i; });
 
@@ -890,14 +926,14 @@ function mergeGeos(items) {
 
 function palmCrown() {
   const items = [];
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU;
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + 0.3;
     const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, a, -0.78, 'YXZ'));
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, a, -0.95, 'YXZ'));
     m.compose(
-      new THREE.Vector3(Math.cos(a) * 2.1, 0.35, Math.sin(a) * 2.1),
+      new THREE.Vector3(Math.cos(a) * 2.3, 0.7, Math.sin(a) * 2.3),
       q,
-      new THREE.Vector3(0.8, 0.42, 4.2)
+      new THREE.Vector3(0.42, 0.2, 4.6)
     );
     items.push({ geo: new THREE.SphereGeometry(1, 6, 4), matrix: m });
   }
@@ -1040,7 +1076,7 @@ function buildTrackScene(def, scene) {
   // ---------- scenery ----------
   const rnd = mulberry32(def.index * 977 + 13);
   const deco = { trunk: [], palm: [], rock: [], umbrella: [], building: [], lamp: [], sign: [], pipe: [], barrel: [], tree: [], bench: [] };
-  const stepD = Math.max(2, Math.floor(N / 190));
+  const stepD = Math.max(2, Math.floor(N / 320));
   for (let i = 0; i < N; i += stepD) {
     const s = samples[i];
     const side = rnd() > 0.5 ? 1 : -1;
@@ -1527,8 +1563,8 @@ class Race {
         'void main(){',
         '  float t = clamp((h + 0.12) / 0.62, 0.0, 1.0);',
         '  vec3 c = mix(bottom, top, pow(t, 0.85));',
-        '  float band = smoothstep(0.17, 0.0, abs(h - 0.005));',
-        '  c = mix(c, horizon, band * 0.62);',
+        '  float band = smoothstep(0.12, 0.0, abs(h - 0.005));',
+        '  c = mix(c, horizon, band * 0.55);',
         '  gl_FragColor = vec4(c, 1.0);',
         '}'
       ].join('\n'),
@@ -2404,6 +2440,14 @@ const APP = {
       this.camera.updateProjectionMatrix();
     }
   },
+  topView(on) {
+    this.topCam = !!on;
+    if (this.scene) {
+      if (this.topCam) { this._fog = this.scene.fog; this.scene.fog = null; }
+      else if (this._fog) { this.scene.fog = this._fog; this._fog = null; }
+    }
+    return this.topCam;
+  },
   simulate(seconds) {
     if (!this.race) return 'no race';
     const dt = 1 / 60;
@@ -2433,7 +2477,14 @@ const APP = {
           UI.setCountdown('');
         }
       }
-      this.updateCamera(dt);
+      if (this.topCam && this.race) {
+        const p = this.race.player;
+        this.camera.position.set(p.pos.x, 620, p.pos.z + 1);
+        this.camera.lookAt(p.pos.x, 0, p.pos.z);
+        if (this.camera.fov !== 60) { this.camera.fov = 60; this.camera.updateProjectionMatrix(); }
+      } else {
+        this.updateCamera(dt);
+      }
       this.renderer.render(this.scene, this.camera);
     } else {
       this.updateMenu(dt);
